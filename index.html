@@ -111,6 +111,17 @@
     .section-head .sub { font-size: 0.85rem; color: var(--muted-foreground); }
 
     /* ---------- Menu ---------- */
+    .category-title {
+      font-family: var(--font-serif);
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--primary);
+      margin: 1.75rem 0 0.75rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px dashed var(--border);
+    }
+    .category-title:first-of-type { margin-top: 0.5rem; }
+
     .menu-list { list-style: none; display: flex; flex-direction: column; gap: 0.75rem; }
     .menu-item {
       display: flex;
@@ -135,6 +146,7 @@
     .menu-body .desc { font-size: 0.8rem; color: var(--muted-foreground); margin-top: 0.15rem; }
     .menu-foot { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
     .menu-foot .price { font-weight: 600; color: var(--primary); font-size: 0.9rem; white-space: nowrap; }
+    .menu-foot .price.preorder { font-size: 0.85rem; color: var(--destructive); }
 
     /* ---------- Stepper ---------- */
     .stepper { display: flex; align-items: center; gap: 0.4rem; flex-shrink: 0; }
@@ -242,9 +254,9 @@
       padding: 1.4rem;
       font-size: 0.9rem;
     }
-    .summary .row { display: flex; justify-content: space-between; padding: 0.3rem 0; }
+    .summary .row { display: flex; justify-content: space-between; padding: 0.3rem 0; gap: 1rem; }
     .summary .row .k { color: var(--muted-foreground); }
-    .summary .row .v { font-weight: 500; }
+    .summary .row .v { font-weight: 500; text-align: right; }
     .summary hr { border: none; border-top: 1px solid var(--border); margin: 0.7rem 0; }
     .summary .grand { font-family: var(--font-serif); font-size: 1.05rem; font-weight: 600; }
     .summary .grand .v { color: var(--primary); }
@@ -256,15 +268,8 @@
       font-family: inherit; font-size: 0.9rem; font-weight: 500;
       text-decoration: underline; text-underline-offset: 4px;
     }
-
-    /* 貼在 .link-btn 的下方 */
-    .exit-btn {
-      margin-top: 0.8rem;
-      color: var(--muted-foreground);
-    }
-    .exit-btn:hover {
-      color: var(--foreground);
-    }
+    .exit-btn { margin-top: 0.8rem; color: var(--muted-foreground); }
+    .exit-btn:hover { color: var(--foreground); }
 
     .hidden { display: none !important; }
 
@@ -275,14 +280,13 @@
   </style>
 </head>
 <body>
-  <!-- ============ App ============ -->
   <div id="app">
     <header class="hero">
       <img src="restaurant-hero.png" alt="" onerror="this.style.display='none'" />
       <div class="hero-inner">
-        <span class="badge">傳統家常 · 用心料理</span>
+        <span class="badge">特色客家菜 · 道地四川菜</span>
         <h1>吳媽媽祥豐餐廳</h1>
-        <p>三代相傳的家常好味，線上輕鬆點餐，一併為您保留專屬座位。</p>
+        <p>四川家常好味，內用白飯免費。線上輕鬆點餐，為您保留專屬座位。</p>
       </div>
     </header>
 
@@ -293,10 +297,10 @@
           <span class="dot" aria-hidden="true">&#127860;</span>
           <div>
             <h2>線上點餐</h2>
-            <p class="sub">精選家常好味，選好份量一併預約。</p>
+            <p class="sub">精選客家菜與川味家常菜（內用白飯免費），選好份量一併預約。</p>
           </div>
         </div>
-        <ul class="menu-list" id="menu-list"></ul>
+        <div id="menu-container"></div>
       </section>
 
       <!-- 預約訂位 -->
@@ -345,7 +349,7 @@
       </section>
     </main>
 
-    <!--    認畫面 -->
+    <!-- 確認畫面 -->
     <div id="confirm-view" class="confirm hidden">
       <div class="check" aria-hidden="true">&#10003;</div>
       <h2>預約已送出</h2>
@@ -371,51 +375,110 @@
   <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbxscaQIjaTtgeAnn65qJYakp14qh42W9uyEAAPPE7k39NXkI2WTuOAlUul7qABu1UNF/exec";
 
-    // ---------- 資料 ----------
+    // ---------- 完整菜單資料 ----------
     var menu = [
-      { id: "sanbeiji", name: "招牌三杯雞", description: "麻油、醬油、米酒三味交融，佐九層塔快炒，香氣撲鼻。", price: 280, image: "dish-sanbeiji.png" },
-      { id: "fish", name: "古法清蒸鮮魚", description: "每日現撈鮮魚，薑絲蔥段清蒸，鮮甜原味。", price: 420, image: "dish-fish.png" },
-      { id: "mapo", name: "祥豐麻婆豆腐", description: "嫩豆腐燴入麻辣肉燥，微麻回甘，最下飯的一道。", price: 180, image: "dish-mapo.png" },
-      { id: "veggie", name: "蒜香炒時蔬", description: "當季新鮮綠葉蔬菜，大火爆蒜清炒，爽脆可口。", price: 150, image: "dish-veggie.png" },
-      { id: "soup", name: "香菇雞湯", description: "土雞燉煮數小時，加入乾香菇提味，湯頭清甜溫潤。", price: 220, image: "dish-soup.png" }
+      // 主食
+      { id: "friedrice", category: "主食", name: "炒飯", description: "粒粒分明，香氣十足的經典家常炒飯。", price: 60 },
+
+      // 湯品
+      { id: "fucaisoup", category: "湯品", name: "福菜肉片湯", description: "傳統客家福菜搭配嫩肉片，湯頭甘醇順口。", price: 160 },
+      { id: "eggsoup", category: "湯品", name: "蛋花湯", description: "清爽暖胃的經典家常蛋花湯。", price: 60 },
+
+      // 家常菜
+      { id: "scallionegg", category: "家常菜", name: "蔥蛋", description: "外香內嫩，蔥香四溢。", price: 160 },
+      { id: "tomatoegg", category: "家常菜", name: "番茄炒蛋", description: "酸甜多汁番茄燴入滑蛋，大人小孩都愛。", price: 160 },
+      { id: "mapo", category: "家常菜", name: "麻婆豆腐", description: "嫩豆腐燴入麻辣肉燥，微麻回甘，最下飯的一道。", price: 180, image: "dish-mapo.png" },
+      { id: "braisedtofu", category: "家常菜", name: "紅燒豆腐", description: "金黃豆腐吸飽紅燒醬汁，鹹香入味。", price: 160 },
+
+      // 熱炒
+      { id: "squid", category: "熱炒", name: "炒花枝", description: "大火快炒鮮脆花枝，口感Q彈鮮甜。", price: 320 },
+      { id: "hakkastir_s", category: "熱炒", name: "客家小炒（小）", description: "經典客家下飯菜，豆干、五花肉與魷魚大火爆炒。", price: 220 },
+      { id: "hakkastir_l", category: "熱炒", name: "客家小炒（大）", description: "經典客家下飯菜，豆干、五花肉與魷魚大火爆炒。", price: 300 },
+      { id: "celerybeef", category: "熱炒", name: "芹菜炒牛肉", description: "鮮嫩牛肉與爽脆芹菜快炒，香氣撲鼻。", price: 280 },
+      { id: "twicecooked", category: "熱炒", name: "回鍋肉", description: "道地川味，五花肉片搭配豆瓣醬翻炒香辣過癮。", price: 280 },
+      { id: "pineapple_shrimp", category: "熱炒", name: "鳳梨蝦球", description: "金黃酥脆蝦球搭配酸甜鳳梨與美乃滋。", price: 280 },
+      { id: "veggie", category: "熱炒", name: "炒時蔬", description: "當季新鮮綠葉蔬菜，大火爆蒜清炒，爽脆可口。", price: 160, image: "dish-veggie.png" },
+
+      // 海鮮
+      { id: "steamfish", category: "海鮮", name: "清蒸魚", description: "每日現撈鮮魚，薑絲蔥段清蒸，鮮甜原味。", price: 400, image: "dish-fish.png" },
+      { id: "doubanfish", category: "海鮮", name: "豆瓣魚", description: "道地川味豆瓣醬燒煮，微辣鹹香極下飯。", price: 400 },
+      { id: "sweetsourfish", category: "海鮮", name: "糖醋魚", description: "外酥內嫩淋上特製酸甜糖醋醬汁。", price: 400 },
+      { id: "boilshrimp", category: "海鮮", name: "白灼蝦", description: "新鮮活蝦簡單汆燙，保留最原始的鮮甜。", price: 260 },
+
+      // 特色菜
+      { id: "whitechicken_s", category: "特色菜", name: "白斬雞（小）", description: "皮Q肉嫩、多汁鮮甜的招牌土雞。", price: 350 },
+      { id: "whitechicken_l", category: "特色菜", name: "白斬雞（大）", description: "皮Q肉嫩、多汁鮮甜的招牌土雞。", price: 600 },
+      { id: "poachedbeef", category: "特色菜", name: "水煮牛肉", description: "道地川味麻辣鮮香，牛肉滑嫩過癮。", price: 400 },
+      { id: "porkknuckle", category: "特色菜", name: "紅燒豬腳", description: "慢火滷至皮Q肉爛，膠質滿滿、醬香濃郁。", price: 380 },
+      { id: "meiganpork", category: "特色菜", name: "梅干控肉", description: "傳統客家手路菜，入口即化、梅干菜甘香解膩。", price: 380 },
+      { id: "poachedfish", category: "特色菜", name: "水煮魚", description: "麻辣鮮香滾油熗香，魚片滑嫩入味。", price: 450 },
+      { id: "xiangwan", category: "特色菜", name: "香碗", description: "客家經典辦桌菜，用料澎湃、風味獨特。", price: 380 },
+      { id: "chickenwine", category: "特色菜", name: "雞酒", description: "溫補暖胃，需提前預約備料（價格依現場/電話確認）。", price: null, preorder: true },
+      { id: "sanbeiji", category: "特色菜", name: "三杯雞", description: "麻油、醬油、米酒三味交融，佐九層塔快炒，需提前預約備料。", price: null, preorder: true, image: "dish-sanbeiji.png" }
     ];
 
     var timeSlots = ["11:30", "12:00", "12:30", "13:00", "17:30", "18:00", "18:30", "19:00", "19:30", "20:00"];
     var quantities = {};
 
-    // ---------- 建立菜單 ----------
-    var menuList = document.getElementById("menu-list");
-    menu.forEach(function (item) {
-      quantities[item.id] = 0;
-      var li = document.createElement("li");
-      li.className = "menu-item";
-      li.innerHTML =
-        '<img class="menu-thumb" src="' + item.image + '" alt="' + item.name + '" onerror="this.style.visibility=\'hidden\'" />' +
-        '<div class="menu-main">' +
-          '<div class="menu-body">' +
-            '<p class="name">' + item.name + '</p>' +
-            '<p class="desc">' + item.description + '</p>' +
-          '</div>' +
-          '<div class="menu-foot">' +
-            '<span class="price">NT$ ' + item.price + '</span>' +
-            '<div class="stepper">' +
-              '<button type="button" aria-label="減少 ' + item.name + '" data-act="dec" data-id="' + item.id + '" disabled>&minus;</button>' +
-              '<span class="qty" id="qty-' + item.id + '">0</span>' +
-              '<button type="button" aria-label="增加 ' + item.name + '" data-act="inc" data-id="' + item.id + '">&plus;</button>' +
+    // ---------- 依分類建立菜單 ----------
+    var menuContainer = document.getElementById("menu-container");
+    var categories = ["主食", "湯品", "家常菜", "熱炒", "海鮮", "特色菜"];
+
+    categories.forEach(function (cat) {
+      var catItems = menu.filter(function (m) { return m.category === cat; });
+      if (catItems.length === 0) return;
+
+      var h3 = document.createElement("h3");
+      h3.className = "category-title";
+      h3.textContent = cat;
+      menuContainer.appendChild(h3);
+
+      var ul = document.createElement("ul");
+      ul.className = "menu-list";
+
+      catItems.forEach(function (item) {
+        quantities[item.id] = 0;
+        var li = document.createElement("li");
+        li.className = "menu-item";
+
+        var imgHtml = item.image
+          ? '<img class="menu-thumb" src="' + item.image + '" alt="' + item.name + '" onerror="this.style.display=\'none\'" />'
+          : '';
+
+        var priceHtml = item.preorder
+          ? '<span class="price preorder">需預訂（現場報價）</span>'
+          : '<span class="price">NT$ ' + item.price + '</span>';
+
+        li.innerHTML =
+          imgHtml +
+          '<div class="menu-main">' +
+            '<div class="menu-body">' +
+              '<p class="name">' + item.name + '</p>' +
+              '<p class="desc">' + item.description + '</p>' +
             '</div>' +
-          '</div>' +
-        '</div>';
-      menuList.appendChild(li);
+            '<div class="menu-foot">' +
+              priceHtml +
+              '<div class="stepper">' +
+                '<button type="button" aria-label="減少 ' + item.name + '" data-act="dec" data-id="' + item.id + '" disabled>&minus;</button>' +
+                '<span class="qty" id="qty-' + item.id + '">0</span>' +
+                '<button type="button" aria-label="增加 ' + item.name + '" data-act="inc" data-id="' + item.id + '">&plus;</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        ul.appendChild(li);
+      });
+
+      menuContainer.appendChild(ul);
     });
 
-    menuList.addEventListener("click", function (e) {
+    menuContainer.addEventListener("click", function (e) {
       var btn = e.target.closest("button[data-id]");
       if (!btn) return;
       var id = btn.getAttribute("data-id");
       var delta = btn.getAttribute("data-act") === "inc" ? 1 : -1;
       quantities[id] = Math.max(0, quantities[id] + delta);
       document.getElementById("qty-" + id).textContent = quantities[id];
-      var decBtn = menuList.querySelector('button[data-act="dec"][data-id="' + id + '"]');
+      var decBtn = menuContainer.querySelector('button[data-act="dec"][data-id="' + id + '"]');
       decBtn.disabled = quantities[id] === 0;
       updateTotals();
     });
@@ -446,14 +509,17 @@
         .filter(function (e) { return e.qty > 0; });
     }
     function calcTotal() {
-      return orderedItems().reduce(function (sum, e) { return sum + e.item.price * e.qty; }, 0);
+      return orderedItems().reduce(function (sum, e) {
+        return sum + (e.item.price ? e.item.price * e.qty : 0);
+      }, 0);
     }
     function updateTotals() {
       var items = orderedItems();
       var count = items.reduce(function (n, e) { return n + e.qty; }, 0);
-      document.getElementById("bar-total").textContent = calcTotal();
+      var hasPreorder = items.some(function (e) { return e.item.preorder; });
+      document.getElementById("bar-total").textContent = calcTotal() + (hasPreorder ? " +" : "");
       document.getElementById("bar-count").textContent =
-        count > 0 ? "已選 " + count + " 份餐點" : "尚未加點餐點";
+        count > 0 ? "已選 " + count + " 份餐點" + (hasPreorder ? "（含需預訂菜色）" : "") : "尚未加點餐點";
     }
 
     // ---------- 表單驗證 ----------
@@ -527,6 +593,7 @@
       var guests = document.getElementById("guests").value;
       var items = orderedItems();
       var total = calcTotal();
+      var hasPreorder = items.some(function (e) { return e.item.preorder; });
 
       document.getElementById("confirm-lead").textContent =
         "感謝 " + name + " 的預約，我們已收到您的訂位與點餐資訊，將盡快與您確認。";
@@ -539,10 +606,11 @@
       if (items.length > 0) {
         html += "<hr />";
         items.forEach(function (e) {
+          var pText = e.item.preorder ? "需預訂" : ("NT$ " + (e.item.price * e.qty));
           html += '<div class="row"><span class="k">' + e.item.name + " × " + e.qty +
-            '</span><span class="v">NT$ ' + (e.item.price * e.qty) + "</span></div>";
+            '</span><span class="v">' + pText + "</span></div>";
         });
-        html += '<hr /><div class="row grand"><span class="k">預估總金額</span><span class="v">NT$ ' + total + "</span></div>";
+        html += '<hr /><div class="row grand"><span class="k">預估總金額</span><span class="v">NT$ ' + total + (hasPreorder ? "（未含預訂菜）" : "") + "</span></div>";
       } else {
         html += '<hr /><p class="empty">（本次僅預約訂位，未加點餐點）</p>';
       }
@@ -560,7 +628,7 @@
       menu.forEach(function (item) {
         quantities[item.id] = 0;
         document.getElementById("qty-" + item.id).textContent = "0";
-        menuList.querySelector('button[data-act="dec"][data-id="' + item.id + '"]').disabled = true;
+        menuContainer.querySelector('button[data-act="dec"][data-id="' + item.id + '"]').disabled = true;
       });
       form.reset();
       guestsSelect.value = "2";
@@ -573,7 +641,8 @@
       document.querySelector(".hero").classList.remove("hidden");
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
-    // ---------- 離開 (貼在這裡) ----------
+
+    // ---------- 離開 ----------
     document.getElementById("exit-btn").addEventListener("click", function () {
       window.close();
       setTimeout(function () {
